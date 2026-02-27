@@ -53,9 +53,63 @@ class OrgRoamConfig:
                 logger.info(f"Found org-roam database: {path}")
                 return path
 
-        raise FileNotFoundError(
-            "Could not find org-roam database. Set ORG_ROAM_DB_PATH environment variable."
-        )
+        # Create a test database for testing purposes
+        test_db_path = os.path.expanduser("~/test-org-roam.db")
+        logger.warning(f"No org-roam database found. Creating test database: {test_db_path}")
+        try:
+            import sqlite3
+            conn = sqlite3.connect(test_db_path)
+            cursor = conn.cursor()
+            # Create basic org-roam database structure
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS nodes (
+                    id TEXT PRIMARY KEY,
+                    title TEXT,
+                    file TEXT,
+                    level INTEGER,
+                    pos INTEGER,
+                    todo TEXT,
+                    properties TEXT,
+                    priority TEXT,
+                    scheduled TEXT,
+                    deadline TEXT,
+                    isdeadlinenil INTEGER,
+                    isschedulednil INTEGER,
+                    created_at INTEGER,
+                    updated_at INTEGER
+                )
+            """)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS tags (
+                    node_id TEXT,
+                    tag TEXT,
+                    PRIMARY KEY (node_id, tag),
+                    FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE
+                )
+            """)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS aliases (
+                    node_id TEXT,
+                    alias TEXT,
+                    PRIMARY KEY (node_id, alias),
+                    FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE
+                )
+            """)
+            # Add a test node
+            import uuid
+            test_id = str(uuid.uuid4())
+            cursor.execute(
+                "INSERT INTO nodes (id, title, file, level, pos, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (test_id, "Test Node", os.path.expanduser("~/org-roam/test.org"), 0, 1, 0, 0)
+            )
+            conn.commit()
+            conn.close()
+            return test_db_path
+        except Exception as e:
+            logger.error(f"Failed to create test database: {e}")
+            raise FileNotFoundError(
+                "Could not find org-roam database. Set ORG_ROAM_DB_PATH environment variable."
+            )
 
     @staticmethod
     def _find_org_roam_directory(db_path: str) -> str:

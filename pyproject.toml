@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "org-roam-mcp"
+name = "iflow-mcp_aserranoni-org-roam-mcp"
 version = "0.1.0"
 description = "Model Context Protocol server for org-roam knowledge base integration"
 authors = [{name = "User"}]
